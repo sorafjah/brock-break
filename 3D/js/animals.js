@@ -1,7 +1,7 @@
 // 動物の見た目。モデルは sorafjah/threejs のもの（model/ に置いてある）。位置と しぐさは critters.js が決める
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const Q = '?v=20261230b', M = 'model/', S = Math.sin;
+const Q = '?v=20261230c', M = 'model/', S = Math.sin;
 const std = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
 // 動きつき glb。map＝しぐさ → [クリップ名, 速さ]
 const clips = (file, size, map) => async () => {

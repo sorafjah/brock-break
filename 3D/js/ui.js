@@ -9,7 +9,7 @@ const box = (x, y, c, d, e = '') => `<g transform="translate(${x} ${y})" ${e}><p
 const demo = svg('0 0 240 200', `<rect x="14" y="6" width="212" height="188" rx="12" fill="#1d4a61" stroke="#c98f55" stroke-width="8"/>
 <g class="d-up">${box(100, 22, '#f5c842', '#c79a1e')}${box(100, 38, '#f28c28', '#bd6512')}</g>${box(100, 54, '#e5484d', '#a92a30', 'class="d-out"')}
 ${box(52, 54, '#4cb272', '#2f8250')}${box(148, 54, '#4c9be8', '#2c6db0')}
-<circle class="d-ball" r="7" fill="#fffbe0"/><g class="d-pad"><rect x="-32" y="140" width="64" height="13" rx="6" fill="#ff6b4a"/><rect x="-32" y="140" width="11" height="13" rx="5" fill="#fff1d6"/><rect x="21" y="140" width="11" height="13" rx="5" fill="#fff1d6"/>
+<circle class="d-ball" r="7" fill="#fffbe0"/><g class="d-pad"><rect x="-32" y="140" width="64" height="13" rx="2" fill="#ff6b4a"/><rect x="-32" y="140" width="13" height="13" fill="#ffc12e"/><rect x="19" y="140" width="13" height="13" fill="#ffc12e"/>
 <path d="M-4 160q0-6 5-6t5 6v11l12 3q5 2 4 8l-2 11H-3l-10-14q-2-5 3-5l6 4z" fill="#ffe0c2" stroke="#12303f" stroke-width="2.500"/></g>
 <path d="M44 173h-17m6-6l-6 6 6 6M196 173h17m-6-6l6 6-6 6" stroke="#ffe08a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 'demo');
 const pw = (bg, b, s) => `<li><i style="background:${bg}">${svg('0 0 128 128', b)}</i><span>${s}</span></li>`;

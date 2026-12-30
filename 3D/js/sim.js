@@ -1,7 +1,7 @@
 // あそびの中身（画面なしで node だけでも動く）
-import { CFG as C } from './cfg.js?v=20261230b';
-import { Critters } from './critters.js?v=20261230b';
-import { LEVELS } from './levels.js?v=20261230b';
+import { CFG as C } from './cfg.js?v=20261230c';
+import { Critters } from './critters.js?v=20261230c';
+import { LEVELS } from './levels.js?v=20261230c';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = C.ball.r, D2R = Math.PI / 180;
 export class Sim {
   constructor(rnd = Math.random) { this.rnd = rnd; this.ev = []; this.stage = 0; this.zoo = new Critters(this); this.reset(false); }
@@ -65,7 +65,7 @@ export class Sim {
     this.ev.push({ t: 'block', id: t.id, x: t.x, y: t.y, c: t.c, s, dx, dy, combo: c, v, n: t.n, boom: !!boom });
     if (s === 'M') { let k = 0; while (this.balls.length < C.ball.max && k < 2) { const a = Math.atan2(b?.vx || 0, 1) + (k ? .5 : -.5), sy = -1; this.balls.push({ x: t.x, y: t.y, vx: Math.sin(a), vy: Math.cos(a) * sy, held: false, combo: 0, dry: 0, age: C.warmT * .3, k: 1, idle: 0 }); k++; } this.ev.push({ t: 'multi', x: t.x, y: t.y }); }
     if (s === 'W') { this.wide = C.wideT; this.ev.push({ t: 'wide', x: t.x, y: t.y }); }
-    if (s === 'B') { this.ev.push({ t: 'boom', x: t.x, y: t.y }); for (const o of this.towers) if (o.n && Math.hypot(o.x - t.x, o.y - t.y) < C.boomR) while (o.n) this.knock(o, null, o.x - t.x, o.y - t.y, true); }
+    if (s === 'B') { this.ev.push({ t: 'boom', x: t.x, y: t.y }); const near = this.towers.filter(o => o.n && Math.abs(o.i - t.i) <= 1 && Math.abs(o.j - t.j) <= 1).map(o => [this.rnd() + (o.s ? .4 : 0), o]).sort((a, b) => a[0] - b[0]); for (const [, o] of near.slice(0, C.boom)) while (o.n) this.knock(o, null, o.x - t.x, o.y - t.y, true); }
     if (!this.done && !this.towers.some(o => o.n)) { this.done = true; this.zoo.clear(); this.score += C.score.clear; this.ev.push({ t: 'clear', n: this.stage, x: t.x, y: t.y }); }
   }
   next() { this.done = false; this.ease = Math.min(1, this.ease + C.ease.clear); this.stage++; if (this.left < this.m.balls) this.left++; this.build(); }

@@ -1,5 +1,5 @@
 // 動物の性格と動き（画面なしで node だけでも動く）。c.x / c.y / c.h（高さ）/ c.dir（向き。0＝手前）/ c.act（しぐさ）を animals.js が絵にする
-import { CFG as C } from './cfg.js?v=20261230b';
+import { CFG as C } from './cfg.js?v=20261230c';
 const A = C.animal, WALL = C.W + .32, WH = 1.05, OUT = C.W + 3.2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // r＝当たる大きさ、walk・run＝速さ、up＝ブロックに乗る気、stay＝いる秒数、go＝時間が来たとき帰る気、idle＝[しぐさ, 最短, 最長, 出やすさ]、top＝ブロックの上でのしぐさ
 export const KIND = {

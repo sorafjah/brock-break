@@ -1,10 +1,10 @@
-import { CFG as C, VERSION } from './cfg.js?v=20261230b';
-import { Sim } from './sim.js?v=20261230b';
-import { LEVELS } from './levels.js?v=20261230b';
-import { View } from './view.js?v=20261230b';
-import { Animals } from './animals.js?v=20261230b';
-import { Snd } from './audio.js?v=20261230b';
-import { IC, helpHTML, lifeHTML, endHTML } from './ui.js?v=20261230b';
+import { CFG as C, VERSION } from './cfg.js?v=20261230c';
+import { Sim } from './sim.js?v=20261230c';
+import { LEVELS } from './levels.js?v=20261230c';
+import { View } from './view.js?v=20261230c';
+import { Animals } from './animals.js?v=20261230c';
+import { Snd } from './audio.js?v=20261230c';
+import { IC, helpHTML, lifeHTML, endHTML } from './ui.js?v=20261230c';
 const $ = i => document.getElementById(i), sim = new Sim(), vw = new View($('c')), au = new Snd(), an = new Animals(vw, sim.zoo);
 const G = { state: 'boot', easy: false, best: 0, shown: 0, t: 0, frames: 0, playing: false, contT: 0, slow: 0, clearT: 0, key: 0 };
 $('ver').textContent = 'v' + VERSION;
