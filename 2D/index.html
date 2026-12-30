@@ -298,7 +298,7 @@ function setPaddle(){
 }
 function begin(i){
  const S=ST[i];
- g={i,S,phase:'wait',t:0,wt:0,score:0,shown:0,lives:sv.set.balls,lost:0,combo:0,since:0,hits:0,left:0,total:0,long:0,power:0,net:0,short:0,bad:14,warned:false,dir:1,slow:0,shake:0,mx:0,my:0,cd:0,gift:30,paused:false};
+ g={i,S,phase:'wait',t:0,wt:0,score:0,shown:0,lives:sv.set.balls,lost:0,combo:0,since:0,hits:0,left:0,total:0,long:0,power:0,net:0,short:0,warned:false,dir:1,slow:0,shake:0,mx:0,my:0,cd:0,paused:false};
  bricks=[];grid=[];balls=[];items=[];parts=[];pops=[];booms=[];
  S.d.forEach((row,r)=>{grid[r]=[];[...row].forEach((c,q)=>{if(c==='.')return;const b={c:q,r,col:c,hp:1,kind:'',on:true,fl:0,ap:.02*(q+r*3)};grid[r][q]=b;bricks.push(b)})});
  g.left=g.total=bricks.length;
@@ -442,11 +442,7 @@ function step(dt){
  p.sq=Math.max(0,p.sq-dt*7);
  if(g.phase==='wait'){balls[0].x=p.x;balls[0].y=F.py-balls[0].r-1}
  if(g.phase==='run'){
-  /* 長くなってきたら、上から助けが落ちてくる */
-  g.gift-=dt;if(g.gift<=0){g.gift=16;items.push({x:rnd(50,F.W-50),y:-10,k:g.left<6||balls.length>3?'power':Math.random()<.5?'multi':'power'})}
   g.long-=dt;g.power-=dt;g.net-=dt;g.short-=dt;
-  /* 3つめの絵からは、ときどきトゲトゲが落ちてくる */
-  g.bad-=dt;if(g.bad<=0){g.bad=17;if(g.i>=2){drop(rnd(50,F.W-50),-10,'short')}}
   for(const b of balls){b.tr.push(b.x,b.y);if(b.tr.length>14)b.tr.splice(0,2);moveBall(b,dt,x0,p.x);if(g.phase!=='run')break}
   if(g.phase==='run'){
    for(const q of booms)q.t-=dt;
