@@ -228,7 +228,7 @@ const ST=[
 {n:'ロボット',tint:'#e3e6ee',bomb:4,hard:8,mv:[30,0,5],d:['..Y.....Y..','..K.....K..','.bbbbbbbbb.','.bWWbbbWWb.','.bWKbbbKWb.','.bbbbbbbbb.','.bbRRRRRbb.','K.VVVYVVV.K','KKVVVVVVVKK']},
 {n:'にじ',tint:'#cfeaf8',bomb:5,hard:8,mv:[20,0,8],d:['...RRRRR...','.RROOOOORR.','ROOYYYYYOOR','ROYYGGGYYOR','ROYGBBBGYOR','ROYGBVBGYOR','WWW.....WWW','WWWW...WWWW']}
 ];
-const COL=11,BW=34,BH=22,PIW=COL*BW,OR=17;
+const COL=11,BW=34,BH=22,PIW=COL*BW;
 const shade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
 const DK={};for(const k in PAL)DK[k]=k==='W'?'#9db0cd':shade(PAL[k],.76);
 
@@ -298,7 +298,7 @@ function setPaddle(){
 }
 function begin(i){
  const S=ST[i];
- g={i,S,phase:'wait',t:0,wt:0,score:0,shown:0,lives:sv.set.balls,lost:0,combo:0,since:0,hits:0,left:0,total:0,long:0,power:0,net:0,short:0,bad:14,obs:[],warned:false,slow:0,shake:0,mx:0,my:0,cd:0,gift:30,paused:false};
+ g={i,S,phase:'wait',t:0,wt:0,score:0,shown:0,lives:sv.set.balls,lost:0,combo:0,since:0,hits:0,left:0,total:0,long:0,power:0,net:0,short:0,bad:14,warned:false,dir:1,slow:0,shake:0,mx:0,my:0,cd:0,gift:30,paused:false};
  bricks=[];grid=[];balls=[];items=[];parts=[];pops=[];booms=[];
  S.d.forEach((row,r)=>{grid[r]=[];[...row].forEach((c,q)=>{if(c==='.')return;const b={c:q,r,col:c,hp:1,kind:'',on:true,fl:0,ap:.02*(q+r*3)};grid[r][q]=b;bricks.push(b)})});
  g.left=g.total=bricks.length;
@@ -307,8 +307,6 @@ function begin(i){
  const take=(k,from=pool)=>{const b=from.find(b=>!b.kind&&b.hp===1);if(b)b.kind=k;return b};
  take('multi',low);['multi','long','power','net'].forEach(k=>take(k));
  for(let n=0;n<(i>=3?2:1);n++)take('short');
- /* 4つめの絵から、おじゃま虫が出る。7つめからは2ひき */
- for(let n=0;n<(i>=7?2:i>=3?1:0);n++)g.obs.push({n,x:-99,y:-99,hp:3,off:0,fl:0});
  for(let n=0;n<S.bomb;n++)take('bomb');
  for(let n=0;n<S.hard;n++){const b=pool.find(b=>!b.kind&&b.hp===1);if(b)b.hp=2}
  document.body.style.setProperty('--tint',S.tint);
@@ -320,11 +318,12 @@ function begin(i){
 function ready(first){
  g.phase='wait';g.wt=0;g.hits=0;g.since=0;g.combo=0;g.power=0;g.net=0;g.short=0;g.long=0;items=[];
  balls=[{x:p.x,y:0,vx:0,vy:0,r:9,tr:[],w:0}];
- if(first)say(g.obs.length?'おじゃま{虫|むし}は3{回|かい}{当|あ}てるとにげるよ':'{押|お}すとボールが{飛|と}ぶよ',0);
+ if(first)say('{押|お}すとボールが{飛|と}ぶよ',0);
 }
 function launch(){
  if(!g||g.phase!=='wait'||g.paused||g.wt<.3)return;
- const b=balls[0],a=(p.x<F.W/2?1:-1)*rnd(.2,.4),v=baseSpeed();
+ const d=p.tx-p.x;if(Math.abs(d)>6)g.dir=Math.sign(d); /* 打つ向きは、板を最後に動かした方。かべもねらえる */
+ const b=balls[0],a=g.dir*.35,v=baseSpeed();
  b.vx=Math.sin(a)*v;b.vy=-Math.cos(a)*v;g.phase='run';snd.board();say('');
 }
 let sayT=0;
@@ -351,28 +350,6 @@ function hitBrick(b,pow){
 function drop(x,y,k){
  items.push({x,y,k});
  if(k==='short'&&!g.warned){g.warned=true;say('トゲトゲは、よけてね！',1.8)}
-}
-/* おじゃま虫：ブロックと板の間を左右に動く */
-function moveObs(dt){
- const low=F.oy+g.S.d.length*BH+Math.abs(g.my),y=low+(F.py-low)*.38,two=g.obs.length>1;
- for(const o of g.obs){
-  if(o.off>0){o.off-=dt;if(o.off<=0)o.hp=3}
-  if(o.fl>0)o.fl-=dt*4;
-  const half=two?F.W/4:F.W/2,cen=two?F.W*(o.n?.75:.25):F.W/2,w=g.t*(two?1.1:.6)+o.n*2.4;
-  o.x=cen+Math.sin(w)*(half-24);o.y=y+Math.sin(g.t*2+o.n*3)*7;
- }
-}
-function bump(b){
- for(const o of g.obs){
-  if(o.off>0)continue;
-  const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),R=OR+b.r;
-  if(d>=R)continue;
-  const nx=d?dx/d:0,ny=d?dy/d:-1,dot=b.vx*nx+b.vy*ny,pow=g.power>0;
-  if(!pow){b.x=o.x+nx*(R+.1);b.y=o.y+ny*(R+.1);if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny;tidy(b)}}
-  if(o.fl>0)continue;
-  o.fl=1;o.hp-=pow?3:1;b.w=0;snd.hard();
-  if(o.hp<=0){o.off=12;g.score+=100;pops.push({x:o.x,y:o.y,t:0,ring:1});snd.item();say('おじゃま{虫|むし}がにげた！',1.2)}
- }
 }
 function boom(b){
  const x=bx(b)+BW/2,y=by(b)+BH/2;
@@ -416,7 +393,6 @@ function moveBall(b,dt,x0,x1){
   if(b.x>F.W-b.r){b.x=F.W-b.r;b.vx=-Math.abs(b.vx);b.w++;snd.wall()}
   if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy);b.w++;snd.wall()}
   if(b.w>10){b.w=0;const a=rnd(-.35,.35),q=Math.cos(a),s=Math.sin(a),X=b.vx*q-b.vy*s;b.vy=b.vx*s+b.vy*q;b.vx=X;tidy(b)}
-  bump(b);
   /* 板：速く動かしても抜けないように、動いたはんい全体で見る */
   const pa=x0+(x1-x0)*i/n,pb=x0+(x1-x0)*(i+1)/n,hw=p.w/2+4;
   if(b.vy>0&&b.y+b.r>=F.py&&b.y<F.py+p.h+4&&b.x+b.r*.7>Math.min(pa,pb)-hw&&b.x-b.r*.7<Math.max(pa,pb)+hw){
@@ -457,12 +433,12 @@ function step(dt){
  g.t+=dt;g.wt+=dt;
  const mv=g.S.mv;if(mv){const w=g.t*6.283/mv[2];g.mx=Math.sin(w)*Math.min(mv[0],F.ox-3);g.my=Math.sin(w)*mv[1]}
  /* 板 */
- if(g.obs.length)moveObs(dt);
  const x0=p.x;p.w+=((g.long>0?Math.min(F.W*.7,p.base*1.6):g.short>0?Math.max(46,p.base*.6):p.base)-p.w)*Math.min(1,dt*9);
  const dir=(key.r?1:0)-(key.l?1:0);
  if(dir){p.v+=(dir*640*(F.W/560+.25)-p.v)*Math.min(1,dt*14);p.x+=p.v*dt;p.tx=p.x}
  else{p.v=0;const d=p.tx-p.x,m=3000*dt;p.x+=Math.max(-m,Math.min(m,d*Math.min(1,dt*32)))}
  const hw=p.w/2;p.x=Math.max(hw,Math.min(F.W-hw,p.x));if(dir)p.tx=p.x;
+ if(Math.abs(p.x-x0)>1)g.dir=Math.sign(p.x-x0);
  p.sq=Math.max(0,p.sq-dt*7);
  if(g.phase==='wait'){balls[0].x=p.x;balls[0].y=F.py-balls[0].r-1}
  if(g.phase==='run'){
@@ -470,7 +446,7 @@ function step(dt){
   g.gift-=dt;if(g.gift<=0){g.gift=16;items.push({x:rnd(50,F.W-50),y:-10,k:g.left<6||balls.length>3?'power':Math.random()<.5?'multi':'power'})}
   g.long-=dt;g.power-=dt;g.net-=dt;g.short-=dt;
   /* 3つめの絵からは、ときどきトゲトゲが落ちてくる */
-  g.bad-=dt;if(g.bad<=0){g.bad=17;if(g.i>=2){const o=g.obs.find(o=>o.off<=0);drop(o?o.x:rnd(50,F.W-50),o?o.y:-10,'short')}}
+  g.bad-=dt;if(g.bad<=0){g.bad=17;if(g.i>=2){drop(rnd(50,F.W-50),-10,'short')}}
   for(const b of balls){b.tr.push(b.x,b.y);if(b.tr.length>14)b.tr.splice(0,2);moveBall(b,dt,x0,p.x);if(g.phase!=='run')break}
   if(g.phase==='run'){
    for(const q of booms)q.t-=dt;
@@ -599,16 +575,6 @@ function spike(c,x,y,r){ /* さわると板が短くなる、トゲトゲ */
  c.fillStyle='#6b2f8f';c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();
  const u=r/13;c.fillStyle='#fff';c.beginPath();for(const d of[-1,1]){c.moveTo(x+d*1.2*u,y);c.lineTo(x+d*7*u,y-5*u);c.lineTo(x+d*7*u,y+5*u)}c.fill();
 }
-function bug(c,o){
- const x=o.x,y=o.y;c.save();c.translate(x,y);
- c.strokeStyle=INK;c.lineWidth=3;c.lineCap='round';for(const d of[-1,1]){c.beginPath();c.moveTo(d*7,-12);c.lineTo(d*12,-22);c.stroke();c.fillStyle=INK;c.beginPath();c.arc(d*12,-22,3,0,7);c.fill()}
- c.fillStyle=o.fl>0?'#f5b921':'#8a5cc8';c.beginPath();c.arc(0,0,OR,0,7);c.fill();c.lineWidth=2;c.stroke();
- c.fillStyle='#fff';for(const d of[-1,1]){c.beginPath();c.arc(d*6,-3,5,0,7);c.fill()}
- c.fillStyle=INK;for(const d of[-1,1]){c.beginPath();c.arc(d*5,-2,2.4,0,7);c.fill();c.beginPath();c.moveTo(d*11,-11);c.lineTo(d*2,-8);c.stroke()}
- c.beginPath();c.moveTo(-6,9);c.lineTo(-2,6);c.lineTo(2,9);c.lineTo(6,6);c.stroke();
- c.fillStyle='#fff';for(let i=0;i<o.hp;i++){c.beginPath();c.arc((i-(o.hp-1)/2)*8,OR+7,3,0,7);c.fill();c.lineWidth=1.5;c.stroke()}
- c.restore();
-}
 function glyph(c,k,x,y){ /* しかけのしるし。白いまるの中に小さな絵 */
  if(k==='short'){spike(c,x,y,10);return}
  c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=1.6;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();c.fillStyle=INK;
@@ -650,7 +616,6 @@ function draw(){
  for(const q of parts){const s=q.s*(1-q.t/q.L*.7);c.save();c.translate(q.x,q.y);c.rotate(q.a);c.fillStyle=q.c==='#ffffff'?'#c9d4e4':q.c;c.fillRect(-s/2,-s/3,s,s*.66);c.restore()}
  for(const m of items){const w=Math.sin(T*6)*2;
   if(m.k==='short'){spike(c,m.x,m.y+w,17);c.font='700 13px "BIZ UDPGothic",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#fff';c.strokeText('キケン',m.x,m.y+31+w);c.fillStyle='#6b2f8f';c.fillText('キケン',m.x,m.y+31+w);continue}c.fillStyle='#f5b921';c.strokeStyle=INK;c.lineWidth=2;rr(c,m.x-19,m.y-13+w,38,26,13);c.fill();c.stroke();glyph(c,m.k,m.x,m.y+w)}
- if(g.phase!=='done')for(const o of g.obs)if(o.off<=0)bug(c,o);
  const pow=g.power>0&&(g.power>1.5||Math.floor(g.power*8)%2);
  if(g.phase!=='over')for(const b of balls){
   const col=pow?'#e8483f':INK;c.fillStyle=col;
@@ -661,7 +626,7 @@ function draw(){
  if(g.phase==='wait'){ /* 見ただけでわかる合図：指と左右の矢印、ボールの飛ぶ向き */
   const s=calm?0:Math.sin(T*2.6)*8,y=F.py+p.h/2;c.fillStyle='#e8483f';
   for(const d of[-1,1]){const x=p.x+d*(p.w/2+18+Math.abs(s));if(x<8||x>W-8)continue;c.beginPath();c.moveTo(x+d*12,y);c.lineTo(x,y-10);c.lineTo(x,y+10);c.fill()}
-  c.strokeStyle='#9fb0ca';c.lineWidth=3;c.setLineDash([3,10]);c.lineCap='round';c.lineDashOffset=calm?0:-T*30;c.beginPath();const a=(p.x<W/2?1:-1)*.3;c.moveTo(p.x+Math.sin(a)*20,F.py-28);c.lineTo(p.x+Math.sin(a)*90,F.py-105);c.stroke();c.setLineDash([]);
+  c.strokeStyle='#9fb0ca';c.lineWidth=3;c.setLineDash([3,10]);c.lineCap='round';c.lineDashOffset=calm?0:-T*30;c.beginPath();const a=g.dir*.35;c.moveTo(p.x+Math.sin(a)*20,F.py-28);c.lineTo(p.x+Math.sin(a)*90,F.py-105);c.stroke();c.setLineDash([]);
  }
 }
 function hud(force){
