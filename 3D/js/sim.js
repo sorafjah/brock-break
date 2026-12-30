@@ -1,9 +1,10 @@
 // あそびの中身（画面なしで node だけでも動く）
-import { CFG as C } from './cfg.js?v=20261230a';
-import { LEVELS } from './levels.js?v=20261230a';
+import { CFG as C } from './cfg.js?v=20261230b';
+import { Critters } from './critters.js?v=20261230b';
+import { LEVELS } from './levels.js?v=20261230b';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = C.ball.r, D2R = Math.PI / 180;
 export class Sim {
-  constructor(rnd = Math.random) { this.rnd = rnd; this.ev = []; this.reset(false); }
+  constructor(rnd = Math.random) { this.rnd = rnd; this.ev = []; this.stage = 0; this.zoo = new Critters(this); this.reset(false); }
   get m() { return this.easy ? C.easy : C.normal; }
   get padW() { return this.m.padW * (1 + (1 - this.ease) * C.ease.pad) * (1 + (C.wideK - 1) * this.wideK); }
   get spd() { return this.m.speed * (1 + C.lap * Math.floor(this.stage / LEVELS.length) + (this.easy ? 0 : C.stage) * (this.stage % LEVELS.length)) * this.ease; }
@@ -11,7 +12,7 @@ export class Sim {
   build() {
     const L = LEVELS[this.stage % LEVELS.length], n = L.map.length; this.towers = []; this.grid = new Map();
     for (let j = 0; j < n; j++) for (let i = 0; i < 8; i++) { const c = L.map[j][i]; if (c === '.') continue; const s = 'MBW'.includes(c) ? c : null, t = { id: this.towers.length, i, j, x: (i - 3.5) * C.cw, y: C.y0 + (n - 1 - j) * C.ch + (7 - n) * .45, n: +L.h[j][i], c: s ? 'w' : c, s }; this.towers.push(t); this.grid.set(i + ',' + j, t); }
-    this.total = this.towers.reduce((a, t) => a + t.n, 0); this.balls = []; this.ready();
+    this.zoo.reset(); this.total = this.towers.reduce((a, t) => a + t.n, 0); this.balls = []; this.ready();
     this.ev.push({ t: 'stage', n: this.stage });
   }
   ready() { this.balls = [{ x: this.px, y: C.pad.y + C.pad.h + R, vx: 0, vy: 0, held: true, combo: 0, dry: 0, age: 0, k: 1, idle: 0 }]; this.wait = 0; this.armed = false; this.wide = 0; }
@@ -20,12 +21,12 @@ export class Sim {
   move(x) { this.tx = x; }
   launch(b) { b.held = false; b.age = 0; const a = (this.rnd() < .5 ? -1 : 1) * (12 + this.rnd() * 10) * D2R; b.vx = Math.sin(a); b.vy = Math.cos(a); this.ev.push({ t: 'launch', x: b.x, y: b.y }); }
   step(dt) {
-    this.t += dt; const lim = C.W - this.padW / 2, p0 = this.px; this.wide = Math.max(0, this.wide - dt); this.wideK += ((this.wide > 0 ? 1 : 0) - this.wideK) * Math.min(1, dt * 8);
+    this.t += dt; this.zoo.step(dt); const lim = C.W - this.padW / 2, p0 = this.px; this.wide = Math.max(0, this.wide - dt); this.wideK += ((this.wide > 0 ? 1 : 0) - this.wideK) * Math.min(1, dt * 8);
     this.tx = clamp(this.tx, -lim, lim); this.px = clamp(p0 + (this.tx - p0) * (1 - Math.exp(-C.pad.follow * dt)), -lim, lim); this.pv = (this.px - p0) / dt;
     if (this.armed && this.balls[0]?.held && (this.wait -= dt) <= 0) this.launch(this.balls[0]);
     for (const b of this.balls) {
       if (b.held) { b.x = this.px; continue; }
-      b.age += dt; b.idle += dt; const warm = Math.min(1, C.warm + (1 - C.warm) * b.age / C.warmT), v = b.v = this.spd * warm * b.k, n = Math.max(1, Math.ceil(v * dt / (R * .25))), h = dt / n; // 1きざみは球の半径の4分の1まで。すり抜けない
+      b.age += dt; b.idle += dt; if (b.daze > 0) b.daze = Math.max(0, b.daze - dt / C.animal.dazeT); const warm = Math.min(1, C.warm + (1 - C.warm) * b.age / C.warmT), v = b.v = this.spd * warm * b.k * (1 - (b.daze || 0) * (1 - C.animal.daze)), n = Math.max(1, Math.ceil(v * dt / (R * .25))), h = dt / n; // 1きざみは球の半径の4分の1まで。すり抜けない
       for (let s = 0; s < n && !b.dead; s++) this.sub(b, v * h, p0 + (this.px - p0) * (s + 1) / n);
       if (b.idle > 7) { b.idle = 4; const a = Math.atan2(b.vx, b.vy) + (this.rnd() - .5) * .5; b.vx = Math.sin(a); b.vy = Math.cos(a); } // 同じ所を行ったり来たりしたら 向きを少し変える
       this.level(b);
@@ -41,6 +42,7 @@ export class Sim {
     const top = C.pad.y + C.pad.h + R;
     if (b.vy < 0 && b.y <= top && b.y > top - C.pad.deep && Math.abs(b.x - px) < this.padW / 2 + R + C.pad.grace) return this.paddle(b, px, top);
     if (b.y < -1.6) { b.dead = true; return; }
+    if (this.zoo.list.length && this.zoo.hit(b)) return;
     if (b.y > C.y0 - 1 && oy) this.blocks(b);
   }
   paddle(b, px, top) {
@@ -64,7 +66,7 @@ export class Sim {
     if (s === 'M') { let k = 0; while (this.balls.length < C.ball.max && k < 2) { const a = Math.atan2(b?.vx || 0, 1) + (k ? .5 : -.5), sy = -1; this.balls.push({ x: t.x, y: t.y, vx: Math.sin(a), vy: Math.cos(a) * sy, held: false, combo: 0, dry: 0, age: C.warmT * .3, k: 1, idle: 0 }); k++; } this.ev.push({ t: 'multi', x: t.x, y: t.y }); }
     if (s === 'W') { this.wide = C.wideT; this.ev.push({ t: 'wide', x: t.x, y: t.y }); }
     if (s === 'B') { this.ev.push({ t: 'boom', x: t.x, y: t.y }); for (const o of this.towers) if (o.n && Math.hypot(o.x - t.x, o.y - t.y) < C.boomR) while (o.n) this.knock(o, null, o.x - t.x, o.y - t.y, true); }
-    if (!this.done && !this.towers.some(o => o.n)) { this.done = true; this.score += C.score.clear; this.ev.push({ t: 'clear', n: this.stage, x: t.x, y: t.y }); }
+    if (!this.done && !this.towers.some(o => o.n)) { this.done = true; this.zoo.clear(); this.score += C.score.clear; this.ev.push({ t: 'clear', n: this.stage, x: t.x, y: t.y }); }
   }
   next() { this.done = false; this.ease = Math.min(1, this.ease + C.ease.clear); this.stage++; if (this.left < this.m.balls) this.left++; this.build(); }
   miss() { if (this.done) return; this.left--; this.ease = Math.max(C.ease.min, this.ease - C.ease.miss); this.ev.push({ t: 'miss', left: this.left }); if (this.left > 0) this.ready(); else this.ev.push({ t: 'over' }); }

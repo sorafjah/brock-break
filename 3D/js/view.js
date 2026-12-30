@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CFG as C } from './cfg.js?v=20261230a';
-import { COL } from './levels.js?v=20261230a';
+import { CFG as C } from './cfg.js?v=20261230b';
+import { COL } from './levels.js?v=20261230b';
 const V = (x, y, h = 0) => new THREE.Vector3(x, h, -y), R = C.ball.r, MAXB = 170;
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 function wood(base, dark) { return cv(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 150; i++) { const y = Math.random() * h; g.strokeStyle = dark; g.globalAlpha = .04 + Math.random() * .1; g.lineWidth = .6 + Math.random() * 3; g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * .012 + i) * 5 + Math.sin(x * .031 + i * 2) * 2); g.stroke(); } }); }

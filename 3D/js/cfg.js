@@ -1,5 +1,5 @@
 // 調整値はここにまとめる（単位：盤の よこはば 10）
-export const VERSION = '2026-12-30a';
+export const VERSION = '2026-12-30b';
 export const CFG = {
   W: 5, TOP: 15.2,                         // 盤の 右はし（左は -W）と おく
   ball: { r: .28, max: 3 },                // 球の半径、同時に出る球の数
@@ -15,6 +15,8 @@ export const CFG = {
   boomR: 1.75,
   aim: { few: 7, dry: 1, deg: 26 },        // のこり few 本、または dry 回つづけて空ぶりしたら、近い塔のほうへ deg 度まで寄せる
   ease: { miss: .11, min: .68, clear: .04, pad: .9 }, // 落とすと少しゆっくり・板も少し長くなり、クリアすると もどる
+  stages: 6,                               // 1周のステージ数
+  animal: { from: 4, first: 3, gap: [4, 9], max: 3, daze: .55, dazeT: 1.3 }, // 動物：何面から出るか・最初に来るまで・次が来るまでの秒数・同時に出る最大（1周目1匹、2周目2匹、3周目から3匹）・当たった球の遅さと、もどるまでの秒数
   contTime: 10,
   score: { block: 10, clear: 200 },
 };

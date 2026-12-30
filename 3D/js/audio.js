@@ -19,6 +19,9 @@ export class Snd {
   miss() { [7, 4, 0].forEach((s, i) => this.tone(hz(s), hz(s) * .97, .28, .22, 'triangle', i * .15)); }
   clear() { [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => this.xylo(s + 7, .3, i * .1)); for (const s of [0, 4, 7, 12]) this.tone(hz(s - 5), hz(s - 5), 1.1, .09, 'triangle', .75); }
   end() { [0, 4, 7, 4, 7, 12].forEach((s, i) => this.xylo(s, .26, i * .15)); }
+  shock() { this.tone(420, 1250, .13, .34, 'triangle'); this.noise(.05, .3, 2200); }
+  voice(k, v) { // 動物の声
+    const T = (...a) => { a[3] *= v; this.tone(...a); }; if (k === 'chick') for (let i = 0; i < 3; i++) T(2300, 3100, .07, .16, 'sine', .1 + i * .11); else if (k === 'dog') for (let i = 0; i < 2; i++) { T(520, 260, .11, .32, 'sawtooth', .08 + i * .19); } else if (k === 'cat') { T(620, 940, .16, .16, 'sawtooth', .08); T(940, 540, .26, .16, 'sawtooth', .23); } else if (k === 'sheep') for (let i = 0; i < 7; i++) T(395 - i * 6, 355 - i * 6, .075, .2, 'sawtooth', .08 + i * .062); else { T(230, 330, .12, .3, 'triangle', .08); T(330, 210, .16, .3, 'triangle', .2); } }
   tap() { this.xylo(12, .2); }
   bgm(play) { // ひかえめな伴奏
     const c = this.c; if (!c) return; if (!play || this.nx < c.currentTime - .3) this.nx = c.currentTime + .08; if (!play) return; const T = 60 / 108 / 2;
