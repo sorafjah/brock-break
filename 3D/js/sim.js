@@ -1,7 +1,7 @@
 // あそびの中身（画面なしで node だけでも動く）
-import { CFG as C } from './cfg.js?v=20261230c';
-import { Critters } from './critters.js?v=20261230c';
-import { LEVELS } from './levels.js?v=20261230c';
+import { CFG as C } from './cfg.js?v=20261230d';
+import { Critters } from './critters.js?v=20261230d';
+import { LEVELS } from './levels.js?v=20261230d';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = C.ball.r, D2R = Math.PI / 180;
 export class Sim {
   constructor(rnd = Math.random) { this.rnd = rnd; this.ev = []; this.stage = 0; this.zoo = new Critters(this); this.reset(false); }

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CFG as C } from './cfg.js?v=20261230c';
-import { COL } from './levels.js?v=20261230c';
+import { CFG as C } from './cfg.js?v=20261230d';
+import { COL } from './levels.js?v=20261230d';
 const V = (x, y, h = 0) => new THREE.Vector3(x, h, -y), R = C.ball.r, MAXB = 170;
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 function wood(base, dark) { return cv(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 150; i++) { const y = Math.random() * h; g.strokeStyle = dark; g.globalAlpha = .04 + Math.random() * .1; g.lineWidth = .6 + Math.random() * 3; g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * .012 + i) * 5 + Math.sin(x * .031 + i * 2) * 2); g.stroke(); } }); }
@@ -39,7 +39,7 @@ export class View {
     for (const t of this.tw) if (t.top) this.s.remove(t.top); this.tw = sim.towers.map(t => { const o = { t, off: 0, v: 0, d: .15 + (sim.towers[0].j + t.j) * .07 + Math.abs(t.i - 3.5) * .05, h: 11, sh: .9 + Math.random() * .16 }; if (t.s) { o.top = this.mesh(this.gb, this.spM[t.s], t.x, t.y, 0); } return o; }); this.ty = 0;
   }
   paddle() {
-    const m = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: .3 }), e = new THREE.MeshStandardMaterial({ color: 0xffc12e, roughness: .3 }), p = this.pad = new THREE.Group(); this.pc = new THREE.Mesh(new RoundedBoxGeometry(1, .56, .5, 3, .05), m); this.pe = [-1, 1].map(() => new THREE.Mesh(new RoundedBoxGeometry(.5, .64, .58, 2, .03), e)); p.add(this.pc, ...this.pe); for (const c of p.children) { c.castShadow = c.receiveShadow = true; c.position.y = .3; } this.s.add(p); this.rec = 0;
+    const m = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: .3 }), e = new THREE.MeshStandardMaterial({ color: 0xffc12e, roughness: .3 }), p = this.pad = new THREE.Group(); this.pc = new THREE.Mesh(new RoundedBoxGeometry(1, .56, .5, 2, .03), m); this.pe = [-1, 1].map(() => new THREE.Mesh(new RoundedBoxGeometry(.5, .56, .5, 2, .03), e)); p.add(this.pc, ...this.pe); for (const c of p.children) { c.castShadow = c.receiveShadow = true; c.position.y = .3; } this.s.add(p); this.rec = 0;
     this.mark = this.mesh(new THREE.RingGeometry(.3, .44, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe58a, transparent: true, opacity: .75, depthWrite: false }), 0, C.pad.y + .55, .03, false); this.mark.receiveShadow = false;
   }
   balls() {
@@ -73,7 +73,7 @@ export class View {
     this.bl.count = n; this.bl.instanceMatrix.needsUpdate = true; this.bl.instanceColor.needsUpdate = true;
     n = 0; this.fly = this.fly.filter(f => (f.l -= dt) > 0); for (const f of this.fly) { f.vh -= 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.h += f.vh * dt; for (let i = 0; i < 3; i++) f.r[i] += f.w[i] * dt; this.put(this.fl, n++, f.x, f.y, f.h, ...f.r, Math.min(1, f.l * 2.6), K.setHex(f.c).multiplyScalar(f.sh)); } this.fl.count = n; this.fl.instanceMatrix.needsUpdate = true; this.fl.instanceColor.needsUpdate = true;
     n = 0; this.dp = this.dp.filter(f => (f.l -= dt) > 0); for (const f of this.dp) { f.vh -= 16 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.h += f.vh * dt; if (f.h < f.s / 2 && f.y > -.6 && Math.abs(f.x) < C.W) { f.h = f.s / 2; f.vh *= -.4; f.vx *= .7; f.vy *= .7; } f.r += f.w * dt; this.put(this.db, n++, f.x, f.y, f.h, f.r, f.r * .7, 0, f.s * Math.min(1, f.l * 2.5), K.set(f.c)); } this.db.count = n; this.db.instanceMatrix.needsUpdate = true; this.db.instanceColor.needsUpdate = true;
-    this.rec += (0 - this.rec) * Math.min(1, dt * 13); const w = sim.padW; this.pad.position.set(sim.px, 0, -(C.pad.y - this.rec * .28)); this.pc.scale.x = w - .7; this.pe.forEach((e, i) => e.position.x = (i ? 1 : -1) * (w / 2 - .25));
+    this.rec += (0 - this.rec) * Math.min(1, dt * 13); const w = sim.padW; this.pad.position.set(sim.px, 0, -(C.pad.y - this.rec * .28)); this.pc.scale.x = w - .98; this.pe.forEach((e, i) => e.position.x = (i ? 1 : -1) * (w / 2 - .25));
     let q = 0; const sc = new THREE.Vector3(); this.ba.forEach((m, i) => { const b = sim.balls[i]; m.visible = !!b; if (!b) { m.h.length = 0; return; } if (m.b !== b) { m.b = b; m.h.length = 0; } const h = b.y < -.7 ? R - (-.7 - b.y) * 2.5 : R; m.position.set(b.x, b.held ? h + Math.abs(Math.sin(t * 4)) * .12 : h, -b.y); m.h.push(b.x, b.y); if (m.h.length > 36) m.h.splice(0, 2); if (!b.held) for (let k = 0; k < m.h.length / 2 - 1 && q < 60; k++) this.put(this.tr, q++, m.h[k * 2], m.h[k * 2 + 1], R, 0, 0, 0, sc.setScalar(.2 + .7 * k / 18)); }); this.tr.count = q; this.tr.instanceMatrix.needsUpdate = true;
     const lb = sim.m.mark && sim.balls.filter(b => b.vy < -.05 && b.y < C.y0 && b.y > C.pad.y).sort((a, b) => a.y - b.y)[0], lx = lb ? sim.land(lb) : null; this.mark.visible = lx != null; if (lx != null) { this.mark.position.x = lx; this.mark.scale.setScalar(1 + Math.sin(t * 9) * .1); }
     for (const r of this.rings) if (r.l > 0) { r.l -= dt; const u = 1 - Math.max(0, r.l / r.L); r.scale.setScalar(.3 + r.r * (1 - (1 - u) ** 3)); r.material.opacity = (1 - u) * .7; if (r.l <= 0) r.visible = false; }

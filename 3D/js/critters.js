@@ -1,12 +1,12 @@
 // 動物の性格と動き（画面なしで node だけでも動く）。c.x / c.y / c.h（高さ）/ c.dir（向き。0＝手前）/ c.act（しぐさ）を animals.js が絵にする
-import { CFG as C } from './cfg.js?v=20261230c';
+import { CFG as C } from './cfg.js?v=20261230d';
 const A = C.animal, WALL = C.W + .32, WH = 1.05, OUT = C.W + 3.2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // r＝当たる大きさ、walk・run＝速さ、up＝ブロックに乗る気、stay＝いる秒数、go＝時間が来たとき帰る気、idle＝[しぐさ, 最短, 最長, 出やすさ]、top＝ブロックの上でのしぐさ
 export const KIND = {
   dog: { r: .85, walk: 3.4, run: 7, hop: 1.1, up: 0, stay: [14, 24], go: .6, roam: .3, idle: [['Sit', 1.6, 3, 3], ['Stand', .8, 1.6, 1]], chase: .6 },          // 球を追いかけて走り、つかれると おすわり
   cat: { r: .8, walk: 1.5, run: 6, hop: 1.9, up: .62, stay: [22, 40], go: .3, roam: .5, slow: .9, idle: [['sit', 2.5, 5, 2], ['groom', 4, 6, 2], ['yawn', 2.5, 3.5, 1]], top: [['loaf', 6, 11, 3], ['nap', 7, 12, 2], ['groom', 4, 6, 1], ['sit', 3, 5, 1]] }, // 気まま。高い所で丸くなる
   panda: { r: 1.05, walk: 1, run: 3.4, hop: .7, up: 0, stay: [20, 32], go: .45, roam: .3, roll: .3, idle: [['Eat', 4, 7, 4], ['Sit', 2, 4, 2], ['Sleep', 5, 8, 1], ['Back', 3, 5, 1]] },   // まん中にすわって もぐもぐ。でんぐりがえり
-  sheep: { r: .9, walk: 1.3, run: 5, hop: 1.5, up: .3, stay: [16, 28], go: .5, roam: .5, skip: .2, idle: [['Eat', 2.5, 5, 4], ['Baa', 1.6, 1.7, 2], ['Stand', 1.5, 3, 1]], top: [['Baa', 1.6, 1.7, 2], ['Sleep', 5, 9, 2], ['Stand', 1.5, 3, 1]] }, // 草を食べ歩き、たまに ぴょん
+  sheep: { r: .9, walk: 1.9, run: 5, hop: 1.5, bounce: .75, up: .3, stay: [16, 28], go: .5, roam: .5, idle: [['Eat', 2, 4, 3], ['Baa', 1.6, 1.7, 2], ['Stand', 1, 2, 1], ['Jump', 1.9, 2, 3]], top: [['Baa', 1.6, 1.7, 2], ['Sleep', 5, 9, 2], ['Stand', 1.5, 3, 1]] }, // こひつじ ぴょん。ぴょんぴょん はねて動きまわる
   chick: { r: .65, walk: 2.8, run: 5.5, hop: 1.3, up: .4, stay: [14, 26], go: .6, roam: .7, idle: [['peck', 1, 2, 3], ['look', .5, 1.2, 3]], top: [['peck', 1, 2, 2], ['look', .8, 1.6, 2], ['flap', .8, 1, 1]] },   // ちょこちょこ走っては つつく
 };
 const EXTRA = Object.keys(KIND);
@@ -30,8 +30,9 @@ export class Critters {
   leave2(c, s, go, scared) { c.st = 'out'; this.walk(c, s * 3.9, clamp(c.y, 3.4, this.front - .4), scared ? c.K.run : c.K.walk, go); }
   // ── 動き ──
   set(c, st, t, act) { c.st = c.st === 'out' ? 'out' : st; c.t = t; c.act = act; c.then = null; c.path = c.fly = null; }
-  walk(c, x, y, v, then) { const from = c.act; this.set(c, 'walk', 0, v > c.K.walk * 1.3 ? 'run' : 'walk'); c.delay = c.K.slow && !['walk', 'run', 'jump'].includes(from) && !c.scared ? c.K.slow : 0; c.path = { x, y, v }; c.then = then; }
-  arc(c, x, y, h, T, then) { this.set(c, 'jump', 0, 'jump'); c.fly = { x0: c.x, y0: c.y, h0: c.h, x, y, h, T, t: 0, up: Math.max(c.h, h) + c.K.hop * (T > .4 ? 1 : .6) }; c.then = then; }
+  bounce(c, x, y, v, then) { const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d < .08) return then(); const T = v > c.K.walk * 1.3 ? .27 : .44, m = Math.min(1, v * T * 1.35 / d); this.arc(c, c.x + dx * m, c.y + dy * m, 0, T, () => this.bounce(c, x, y, v, then), c.K.bounce); }
+  walk(c, x, y, v, then) { if (c.K.bounce) return this.bounce(c, x, y, v, then || (() => this.think(c))); const from = c.act; this.set(c, 'walk', 0, v > c.K.walk * 1.3 ? 'run' : 'walk'); c.delay = c.K.slow && !['walk', 'run', 'jump'].includes(from) && !c.scared ? c.K.slow : 0; c.path = { x, y, v }; c.then = then; }
+  arc(c, x, y, h, T, then, hop) { this.set(c, 'jump', 0, 'jump'); c.fly = { x0: c.x, y0: c.y, h0: c.h, x, y, h, T, t: 0, up: Math.max(c.h, h) + (hop || c.K.hop * (T > .4 ? 1 : .6)) }; c.then = then; }
   get front() { let y = 99; for (const t of this.sim.towers) if (t.n && t.y < y) y = t.y; return Math.min(y - C.ch, 8.4); } // 塔のすぐ手前
   spot(c) { return [this.R(-3.7, 3.7), this.R(3.7, Math.max(4.6, this.front - .5))]; }
   think(c) { // つぎに なにをするか

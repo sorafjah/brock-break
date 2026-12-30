@@ -1,7 +1,7 @@
 // 動物の見た目。モデルは sorafjah/threejs のもの（model/ に置いてある）。位置と しぐさは critters.js が決める
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const Q = '?v=20261230c', M = 'model/', S = Math.sin;
+const Q = '?v=20261230d', M = 'model/', S = Math.sin;
 const std = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
 // 動きつき glb。map＝しぐさ → [クリップ名, 速さ]
 const clips = (file, size, map) => async () => {
@@ -20,7 +20,17 @@ async function cat() { // ネコちん（neko.js は グローバルの THREE �
   const g = new THREE.Group(), n = window.Models.neko({ size: 5.6, shells: 5 }), u = n.userData; await u.ready; g.add(n); u.light({ dir: [-.45, 1, .3], color: [1.15, 1.02, .86], sky: [.55, .6, .66], ground: [.3, .33, .36] }); let k = '', t = 0;
   const map = { run: 'walk', look: 'sit', jump: 'walk', shock: 'walk' }; return { g, act(a) { const w = map[a] || a; if (w !== k) { k = w; u.act(w); } }, update(dt, c) { t += dt; u.update(t); }, look: p => u.lookAt(p) };
 }
-const LOAD = { dog: clips('corgi.glb', 2.4, { walk: ['Run', .75], run: ['Run', 1.25], look: ['Stand', 1], jump: ['Run', .7], shock: ['Stand', 3] }), panda: clips('panda-anime.glb', 2.05, { walk: ['Walk', 1.1], run: ['Walk', 2.6], look: ['Sit', 1], jump: ['Sit', 1], shock: ['Back', 2] }), sheep: clips('sheep-pyon.glb', 2, { walk: ['Walk', 1.1], run: ['Walk', 2.6], look: ['Stand', 1], jump: ['Stand', 1], shock: ['Flop', 2] }), chick, cat };
+// ひつじの毛：同じ形を少しずつふくらませて4枚重ね、つぶつぶに穴をあける
+const wool = f => async () => {
+  const a = await f(), L = []; a.g.traverse(o => { if (o.isMesh && ['moko', 'knot', 'tail'].includes(o.name)) L.push(o); });
+  for (let i = 1; i <= 4; i++) { const s = i / 4, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); m.color.setScalar(.8 + s * .24);
+    m.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvO=position;transformed+=normalize(objectNormal)*${(s * .085).toFixed(4)};transformed.y-=${(s * s * .02).toFixed(4)};`);
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+        float nn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <map_fragment>', `#include <map_fragment>\nif(nn(vO*vec3(15.,12.,15.)+7.)*.65+nn(vO*34.)*.35<${(.3 + s * .3).toFixed(3)})discard;`); }; m.customProgramCacheKey = () => 'wool' + i;
+    for (const o of L) { const c = new THREE.Mesh(o.geometry, m); c.frustumCulled = false; c.receiveShadow = true; o.add(c); } }
+  for (const o of L) { o.material = o.material.clone(); o.material.color.setScalar(.74); } return a;
+};
+const LOAD = { dog: clips('corgi.glb', 2.4, { walk: ['Run', .75], run: ['Run', 1.25], look: ['Stand', 1], jump: ['Run', .7], shock: ['Stand', 3] }), panda: clips('panda-anime.glb', 2.05, { walk: ['Walk', 1.1], run: ['Walk', 2.6], look: ['Sit', 1], jump: ['Sit', 1], shock: ['Back', 2] }), sheep: wool(clips('sheep-pyon.glb', 2, { walk: ['Walk', 1.1], run: ['Walk', 2.6], look: ['Stand', 1], jump: ['Walk', 1.6], shock: ['Flop', 2] })), chick, cat };
 export class Animals {
   constructor(vw, zoo) { this.vw = vw; this.zoo = zoo; this.m = {}; this.used = null; this.v = new THREE.Vector3();
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 8, 64, 64, 62); r.addColorStop(0, '#0008'); r.addColorStop(1, '#0000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.bt = new THREE.CanvasTexture(c);
