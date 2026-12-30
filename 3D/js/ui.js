@@ -14,7 +14,7 @@ ${box(52, 54, '#4cb272', '#2f8250')}${box(148, 54, '#4c9be8', '#2c6db0')}
 <path d="M44 173h-17m6-6l-6 6 6 6M196 173h17m-6-6l6 6-6 6" stroke="#ffe08a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 'demo');
 const pw = (bg, b, s) => `<li><i style="background:${bg}">${svg('0 0 128 128', b)}</i><span>${s}</span></li>`;
 export const helpHTML = (easy, playing) => `<div class="card"><h1><b>３D</b>ブロックくずし</h1>${demo}
-<p class="say">ゆびを <em>← →</em> に うごかすだけ</p><p class="kb">マウス、または キーボードの <kbd>←</kbd><kbd>→</kbd> でも うごくよ</p>
+<p class="say">ゆびを <em>← →</em> に うごかす</p><p class="say s2">はなすと <ruby>球<rt>たま</rt></ruby>が とぶ</p><p class="kb">マウス、または キーボードの <kbd>←</kbd><kbd>→</kbd> で うごかす<br>クリックか <kbd>スペース</kbd>で <ruby>球<rt>たま</rt></ruby>が とぶ</p>
 <ul>${pw('#2f7fd6', '<g fill="#fff"><circle cx="64" cy="40" r="20"/><circle cx="38" cy="84" r="20"/><circle cx="90" cy="84" r="20"/></g>', '<ruby>球<rt>たま</rt></ruby>が ふえる')}${pw('#d8343f', '<circle cx="60" cy="74" r="34" fill="#23263a"/><path d="M52 30h17v16H52z" fill="#23263a"/><path d="M61 31q9-19 27-7" stroke="#fff" stroke-width="7" fill="none"/><circle cx="96" cy="26" r="12" fill="#ffd84d"/>', 'ばくはつ')}${pw('#1f9a63', '<path d="M8 64l34-30v21h44V34l34 30-34 30V73H42v21z" fill="#fff"/>', '<ruby>板<rt>いた</rt></ruby>が ながく')}</ul>
 <div class="sp"${playing ? ' hidden' : ''}><button data-e="1" class="${easy ? 'on' : ''}" aria-pressed="${easy}">ゆっくり</button><button data-e="0" class="${easy ? '' : 'on'}" aria-pressed="${!easy}">ふつう</button></div>
 <button class="go">${playing ? 'つづける' : 'はじめる'}</button></div>`;

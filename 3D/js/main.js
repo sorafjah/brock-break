@@ -1,9 +1,9 @@
-import { CFG as C, VERSION } from './cfg.js?v=20261229a';
-import { Sim } from './sim.js?v=20261229a';
-import { LEVELS } from './levels.js?v=20261229a';
-import { View } from './view.js?v=20261229a';
-import { Snd } from './audio.js?v=20261229a';
-import { IC, helpHTML, lifeHTML, endHTML } from './ui.js?v=20261229a';
+import { CFG as C, VERSION } from './cfg.js?v=20261230a';
+import { Sim } from './sim.js?v=20261230a';
+import { LEVELS } from './levels.js?v=20261230a';
+import { View } from './view.js?v=20261230a';
+import { Snd } from './audio.js?v=20261230a';
+import { IC, helpHTML, lifeHTML, endHTML } from './ui.js?v=20261230a';
 const $ = i => document.getElementById(i), sim = new Sim(), vw = new View($('c')), au = new Snd();
 const G = { state: 'boot', easy: false, best: 0, shown: 0, t: 0, frames: 0, playing: false, contT: 0, slow: 0, clearT: 0, key: 0 };
 $('ver').textContent = 'v' + VERSION;
@@ -30,11 +30,11 @@ function end() {
 }
 $('bHelp').onclick = help; const mute = () => { $('bMute').innerHTML = au.on ? IC.on : IC.off; $('bMute').setAttribute('aria-label', au.on ? '音を けす' : '音を だす'); }; $('bMute').onclick = () => { au.init(); au.mute(!au.on); mute(); }; mute();
 // ── 操作：指（マウス）のある所へ板が来る。キーボードは矢印 ──
-const can = () => G.state === 'play' && !sim.done, GAIN = 1.14; // 指を画面のはしまで動かさなくても 板がはしへ届く
-let pid = null; const cvs = $('c'), aim = e => { if (!can()) return; sim.move(vw.wx(e.clientX, e.pointerType === 'mouse' ? 1 : GAIN)); sim.arm(); };
-cvs.addEventListener('pointerdown', e => { e.preventDefault(); au.init(); pid = e.pointerId; aim(e); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.pointerId === pid) aim(e); }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === pid) pid = null; });
+const can = () => G.state === 'play' && !sim.done, GAIN = 1.14, fire = () => { if (can() && !(G.hold > 0)) sim.arm(Math.max(0, .9 - vw.ty)); }; // 指を画面のはしまで動かさなくても 板がはしへ届く
+let pid = null, set = false; /* set＝球が板の上にあるときに押した。はなすと球が出る */ const cvs = $('c'), aim = e => { if (!can()) return; sim.move(vw.wx(e.clientX, e.pointerType === 'mouse' ? 1 : GAIN)); };
+cvs.addEventListener('pointerdown', e => { e.preventDefault(); au.init(); pid = e.pointerId; set = can() && !!sim.balls[0]?.held; aim(e); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.pointerId === pid) aim(e); }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === pid) { pid = null; if (set && k === 'pointerup') fire(); set = false; } });
 const keys = new Set(), KD = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
-addEventListener('keydown', e => { const go = e.code === 'Space' || e.code === 'Enter'; if (G.state !== 'play') { if (go && !e.repeat && !document.activeElement?.matches?.('button')) { e.preventDefault(); document.querySelector('.pan:not([hidden]) .go:last-child')?.click(); } return; } if (KD[e.code]) { keys.add(e.code); e.preventDefault(); au.init(); if (can()) sim.arm(); } else if (go && !document.activeElement?.matches?.('button')) { e.preventDefault(); if (can()) sim.arm(); } });
+addEventListener('keydown', e => { const go = e.code === 'Space' || e.code === 'Enter'; if (G.state !== 'play') { if (go && !e.repeat && !document.activeElement?.matches?.('button')) { e.preventDefault(); document.querySelector('.pan:not([hidden]) .go:last-child')?.click(); } return; } if (KD[e.code]) { keys.add(e.code); e.preventDefault(); au.init(); } else if (go && !document.activeElement?.matches?.('button')) { e.preventDefault(); au.init(); if (!e.repeat) fire(); } });
 addEventListener('keyup', e => keys.delete(e.code));
 for (const k of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(k, e => e.preventDefault(), { passive: false }); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); let lt = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lt < 300 && !e.target.closest('button')) e.preventDefault(); lt = n; }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.clear(); if (G.state === 'play') help(); au.c?.suspend?.(); } else au.c?.resume?.(); }); addEventListener('blur', () => keys.clear());
@@ -62,11 +62,11 @@ function frame(dt) {
   if (G.state === 'end' && G.contT > 0) { G.contT -= dt; const n = $('cn'); if (n) n.textContent = Math.ceil(Math.max(0, G.contT)); if (G.contT <= 0) $('bCont')?.remove(); }
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
   if (G.shown < sim.score) { G.shown = Math.min(sim.score, G.shown + Math.max(5, Math.ceil((sim.score - G.shown) * dt * 9 / 5) * 5)); showScore(); }
-  $('hint').hidden = !(play && sim.balls[0]?.held && !sim.armed); if (!$('hint').hidden) { $('hint').style.left = vw.x0 + 'px'; $('hint').style.top = vw.px(0, C.pad.y).y + 'px'; }
+  $('hint').hidden = !(play && sim.balls[0]?.held && !sim.armed); if (!$('hint').hidden) { $('hint').classList.toggle('dn', set); $('hint').style.left = vw.x0 + 'px'; $('hint').style.top = vw.px(0, C.pad.y).y + 'px'; }
   if (G.state !== 'help' || !G.playing) { const l = vw.update(d, sim, G.t); if (l && play) au.drop(); } au.bgm(play); G.frames++;
 }
 let last = 0, avg = 0, n = 0, auto = true;
 function loop(now) { if (!auto) return; requestAnimationFrame(loop); const raw = now - last; last = now; frame(Math.min(1 / 30, Math.max(0, raw / 1000))); vw.render(); if (raw < 200 && G.state === 'play') { avg = avg * .97 + raw * .03; if (++n > 90 && avg > 23 && vw.maxDpr > 1) { vw.maxDpr = Math.max(1, Math.min(vw.maxDpr, devicePixelRatio) - .35); n = 0; avg = 16; layout(); } } }
 // テスト用フック：api.stop() で自動の描画を止め、tick(コマ数, 秒) で進める。球と塔は sim の内部データで動く
-window.__game = Object.assign(G, { sim, view: vw, audio: au, camera: vw.cam, get entities() { return sim.balls; }, api: { tick(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) frame(dt); }, render: () => vw.render(), stop() { auto = false; }, move: x => { sim.move(x); sim.arm(); }, begin, get: () => ({ state: G.state, stage: sim.stage, score: sim.score, left: sim.left, balls: sim.balls.length, alive: sim.alive }) } });
+window.__game = Object.assign(G, { sim, view: vw, audio: au, camera: vw.cam, get entities() { return sim.balls; }, api: { tick(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) frame(dt); }, render: () => vw.render(), stop() { auto = false; }, move: x => { sim.move(x); sim.arm(); }, aim: x => sim.move(x), launch: fire, begin, get: () => ({ state: G.state, stage: sim.stage, score: sim.score, left: sim.left, balls: sim.balls.length, alive: sim.alive }) } });
 sim.ev.length = 0; vw.build(sim); hud(); layout(); document.fonts?.ready.then(layout); help(); frame(1 / 60); vw.render(); G.ready = true; $('boot').remove(); requestAnimationFrame(t => { last = t; loop(t); });

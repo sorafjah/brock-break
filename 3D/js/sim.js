@@ -1,6 +1,6 @@
 // あそびの中身（画面なしで node だけでも動く）
-import { CFG as C } from './cfg.js?v=20261229a';
-import { LEVELS } from './levels.js?v=20261229a';
+import { CFG as C } from './cfg.js?v=20261230a';
+import { LEVELS } from './levels.js?v=20261230a';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = C.ball.r, D2R = Math.PI / 180;
 export class Sim {
   constructor(rnd = Math.random) { this.rnd = rnd; this.ev = []; this.reset(false); }
@@ -15,7 +15,7 @@ export class Sim {
     this.ev.push({ t: 'stage', n: this.stage });
   }
   ready() { this.balls = [{ x: this.px, y: C.pad.y + C.pad.h + R, vx: 0, vy: 0, held: true, combo: 0, dry: 0, age: 0, k: 1, idle: 0 }]; this.wait = 0; this.armed = false; this.wide = 0; }
-  arm() { if (!this.armed && this.balls[0]?.held) { this.armed = true; this.wait = .55; } } // さわったら 少しあとに 球が出る
+  arm(wait = 0) { if (!this.armed && this.balls[0]?.held) { this.armed = true; this.wait = wait; } } // 遊ぶ人の合図で 球が出る（wait＝ブロックが ならび終わるまでの残り）
   get alive() { let n = 0; for (const t of this.towers) if (t.n) n++; return n; }
   move(x) { this.tx = x; }
   launch(b) { b.held = false; b.age = 0; const a = (this.rnd() < .5 ? -1 : 1) * (12 + this.rnd() * 10) * D2R; b.vx = Math.sin(a); b.vy = Math.cos(a); this.ev.push({ t: 'launch', x: b.x, y: b.y }); }

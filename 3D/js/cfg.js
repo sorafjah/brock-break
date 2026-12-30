@@ -1,5 +1,5 @@
 // 調整値はここにまとめる（単位：盤の よこはば 10）
-export const VERSION = '2026-12-29a';
+export const VERSION = '2026-12-30a';
 export const CFG = {
   W: 5, TOP: 15.2,                         // 盤の 右はし（左は -W）と おく
   ball: { r: .28, max: 3 },                // 球の半径、同時に出る球の数
